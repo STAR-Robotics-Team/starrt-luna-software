@@ -1,0 +1,7 @@
+# The task sequencer's request to change the task mode in AUTO, served by mode_manager on
+# /robot/request_task. Operating modes design, section 3.
+
+uint8 task     # RobotMode TASK_TRAVEL, TASK_EXCAVATE, or TASK_DUMP, no unit
+---
+bool accepted  # true if the task mode changed as asked
+string reason  # why a request was refused; free text
