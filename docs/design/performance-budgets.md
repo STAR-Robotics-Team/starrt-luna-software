@@ -128,7 +128,7 @@ Budget by sending element (kbit/s).
 | --- | --- | --- | --- |
 | /robot/mode, 10 Hz | SW.1.1 | 20 | 20 |
 | Drivetrain data [TBR: drivetrain doc (3.1)] | SW.1.2 | 50 | 50 |
-| Stowed and hatch status [TBD: mechanism doc (4.2)] | SW.1.3 | 20 | 20 |
+| Stowed and hatch telemetry [TBD: mechanism doc (4.2)] | SW.1.3 | 20 | 20 |
 | /power/battery, 10 Hz | SW.1.4 | 30 | 30 |
 | Nothing: it runs on the robot | SW.1.5 | 0 | 0 |
 | Compressed driving camera, as CBOR on its own connection: on by default in TELEOP, and the operator can turn it on in AUTO | SW.2.1 | 750 | 0 |

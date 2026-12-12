@@ -266,13 +266,13 @@ the code ([Registries](README.md#registries)).
 | `/auto/cmd_vel` | Autonomy's drive command, for command_selector | topic | `geometry_msgs/msg/TwistStamped` | `command_rate`, 20 Hz | Path planning and following | `command_selector` | best effort, volatile, depth 1 |
 | `/autonomy/navigate` | A travel goal: drive to a dig spot or a dump spot | action | nav2_msgs/action/NavigateToPose [TBR: autonomy open question 2] | On demand | Path planning and following | Task sequencer | default |
 | `/auto/mechanism/<function>/command` | Autonomy's command for one mechanism function, for command_selector | topic | luna_interfaces/msg/ActuatorCommand [TBR: proposed in the mechanism doc (4.2)] | 20 Hz [TBR: matches teleop's command_rate] | Task sequencer | `command_selector` | best effort, volatile, depth 1 |
-| `/autonomy/status` | The cycle step, the cycle count, and why the sequencer stopped | topic | luna_interfaces/msg/AutonomyStatus [TBR: proposed in section 3] | 1 Hz and on change | Task sequencer | Operator frontend | reliable, transient local, depth 1 |
+| `/autonomy/telemetry` | The cycle step, the cycle count, and why the sequencer stopped | topic | luna_interfaces/msg/AutonomyTelemetry [TBR: proposed in section 3] | 1 Hz and on change | Task sequencer | Operator frontend | reliable, transient local, depth 1 |
 | `/diagnostics` | Each node's health, OK, WARN, or ERROR, with a reason | topic | `diagnostic_msgs/msg/DiagnosticArray` | 1 Hz and on change | Drive mode gate, Mechanism mode gate, Camera driver, Dedicated IMU driver, Localization and mapping, Path planning and following, Task sequencer | `mode_manager` | reliable, depth 10 |
 | `/robot/mode` | The robot state, the control source, the task mode, and why | topic | `luna_interfaces/msg/RobotMode` | 10 Hz and on change | `mode_manager` | Drive mode gate, Mechanism mode gate, `command_selector`, Path planning and following, Task sequencer, Operator frontend, `teleop_node` | reliable, transient local, depth 1 |
 | `/robot/request_task` | The task sequencer's request to change the task mode in AUTO | service | `luna_interfaces/srv/RequestTask` | On demand | `mode_manager` | Task sequencer | default |
 | `/drivetrain/odom` | The robot's motion, worked out from its wheels | topic | `nav_msgs/msg/Odometry` | `publish_rate`, 50 Hz | `diff_drive_controller` | Localization and mapping | the system default: reliable, volatile |
 | `/drivetrain/joint_states` | Each wheel's position and speed | topic | `sensor_msgs/msg/JointState` | The controller manager's `update_rate`, 50 Hz | `joint_state_broadcaster` (drivetrain) | `robot_state_publisher` and `joint_state_publisher`, Localization and mapping | the system default: reliable, volatile |
-| `/mechanism/status` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
+| `/mechanism/telemetry` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
 | `unilidar/cloud` | The L2's 3D point cloud | topic | `sensor_msgs/msg/PointCloud2` | About 12 Hz [TBR: 18 scans a cloud, measured on the bench (6.6)] | Unitree L2 driver | Localization and mapping | reliable, volatile, depth 10, as the driver publishes it |
 | `unilidar/imu` | The L2's built-in gyroscope and accelerometer | topic | `sensor_msgs/msg/Imu` | 500 Hz [TBR: the L2's reporting rate, measured on the bench (6.6)] | Unitree L2 driver | Localization and mapping | reliable, volatile, depth 10, as the driver publishes it |
 | `imu/data_raw` | The dedicated IMU's gyroscope and accelerometer | topic | `sensor_msgs/msg/Imu` | 100 Hz [TBR: the stub's rate (6.9), until 6.1 picks the part] | Dedicated IMU driver | Localization and mapping | reliable, volatile, depth 10 [TBR: until the driver from 6.1 is known] |
@@ -288,7 +288,7 @@ frames come from the robot model (6.3).
 map reaches the operator at no more than 1 Hz: rosbridge throttles it, while the planner
 reads every update on the robot. The path is a few hundred bytes, sent on each replan.
 
-[TBR: Proposed] `luna_interfaces/msg/AutonomyStatus`:
+[TBR: Proposed] `luna_interfaces/msg/AutonomyTelemetry`:
 
 ```text
 uint8 STEP_IDLE=0
@@ -359,10 +359,10 @@ flowchart LR
   seq -- "/robot/request_task" --> mm["mode_manager"]
   mm -- "/robot/mode" --> plan
   mm -- "/robot/mode" --> seq
-  mech["mechanism_controller (4.2)"] -- "/mechanism/status" --> seq
+  mech["mechanism_controller (4.2)"] -- "/mechanism/telemetry" --> seq
   plan -- "/auto/cmd_vel" --> sel["command_selector"]
   seq -- "mechanism commands" --> sel
-  seq -- "/autonomy/status" --> op
+  seq -- "/autonomy/telemetry" --> op
   sel -- "/cmd_vel" --> dt
   sel -- "mechanism commands" --> mech
 ```
@@ -383,7 +383,7 @@ FAULT. Either way the operator takes over.
 | The robot is stuck | No progress for `progress_timeout` | The goal fails; the sequencer stops with the reason "stuck". |
 | A step takes too long | `dig_time_limit` or `travel_time_limit` | The sequencer stops. In EXCAVATE it first lifts the tool, so the operator can take over (R14). |
 | A task request is refused or times out | `/robot/request_task` answers no, or not within `task_request_timeout` | The sequencer stops with the refusal's reason. |
-| The mechanism faults | ERROR on `/diagnostics` or a fault on `/mechanism/status` | `mode_manager` enters FAULT; the sequencer stops. |
+| The mechanism faults | ERROR on `/diagnostics` or a fault on `/mechanism/telemetry` | `mode_manager` enters FAULT; the sequencer stops. |
 | The operator link drops | `mode_manager`'s heartbeat timeout | The robot is DISABLED, as in AUTO too (operating modes, section 7); autonomy stops as when it leaves AUTO. |
 
 ## 8. Test plan
@@ -418,7 +418,7 @@ Layers as in [Testing layers](testing-layers.md#the-layers). Every test runs at 
 | 2. Which LiDAR-inertial odometry package runs on the Unitree L2, and does it, with Nav2, fit the Jetson inside the TPM-11 budget? Until it is chosen, every rate and package marked with this question is a proposal. | Open | 7.5 |
 | 3. How are craters, which sit below the ground, found in the point cloud: cells below the local ground height by more than crater_min_depth, or cells the LiDAR cannot see? Test both on a recording of a dug hole. | Open | 7.5 |
 | 4. Find the start position and heading from the LiDAR alone, or add markers on the arena frame beside the starting zone? Markers are allowed there, but count toward the robot's mass (guidebook §13.7, p. 43). | Open | 7.5 |
-| 5. How does the task sequencer know the bin is full: a reading on /mechanism/status (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc. | Open | 4.2 |
+| 5. How does the task sequencer know the bin is full: a reading on /mechanism/telemetry (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc. | Open | 4.2 |
 | 6. May the robot drive to the berm target's published position (guidebook §11.2, pp. 34-35), or does that count as prior knowledge of the arena, which §16.3 forbids for travel? Ask in the FAQ. If it may not, the robot must find the construction zone from what it sees. | Open | None |
 
 <!-- /design -->
@@ -431,6 +431,6 @@ Layers as in [Testing layers](testing-layers.md#the-layers). Every test runs at 
   (3), start-zone markers (4), and how a full bin is detected (5).
 - Next: skeleton nodes that match section 3 and publish fake data, then localization on a
   recording of the L2 (7.5).
-- Depends on: the mechanism's command and status messages (4.2), the sensors (6.1 and
+- Depends on: the mechanism's command and telemetry messages (4.2), the sensors (6.1 and
   6.2), and the drivetrain's wheel odometry, which needs drive encoders (drivetrain open
   question 2).

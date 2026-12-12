@@ -94,11 +94,11 @@ TCP; the QoS in the table is on the robot's side.
 | `/robot/mode` | The robot state, the control source, the task mode, and why | topic | `luna_interfaces/msg/RobotMode` | 10 Hz and on change | `mode_manager` | Drive mode gate, Mechanism mode gate, `command_selector`, Path planning and following, Task sequencer, Operator frontend, `teleop_node` | reliable, transient local, depth 1 |
 | `/robot/request_mode` | The operator's request to enable, disable, or clear a fault, with the source and task mode | service | `luna_interfaces/srv/RequestMode` | On demand | `mode_manager` | Operator frontend, `teleop_node` | default |
 | `/power/battery` | The battery voltage, each PDP channel's current, and the energy used | topic | `sensor_msgs/msg/BatteryState` | 10 Hz | Power panel reading node | `mode_manager`, Operator frontend | best effort, depth 1 |
-| `/mechanism/status` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
+| `/mechanism/telemetry` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
 | [TBD: the driving camera's topic, once 6.1 picks the camera] | The driving camera's compressed image | topic | sensor_msgs/msg/CompressedImage [TBR] | [TBD: the camera's rate; the operator view takes 5 Hz] | Camera driver | Operator frontend | [TBD: the driver's QoS] |
 | `/autonomy/obstacle_map` | The 5 cm grid of mapped rocks and craters | topic | `nav_msgs/msg/OccupancyGrid` | `map_publish_rate`, 2 Hz [TBR: autonomy open question 2] | Localization and mapping | Path planning and following, Operator frontend | reliable, transient local, depth 1 |
 | `/autonomy/plan` | The path the planner is following | topic | `nav_msgs/msg/Path` | On each replan, at most 1 Hz | Path planning and following | Operator frontend | reliable, volatile, depth 1 |
-| `/autonomy/status` | The cycle step, the cycle count, and why the sequencer stopped | topic | luna_interfaces/msg/AutonomyStatus [TBR: proposed in section 3] | 1 Hz and on change | Task sequencer | Operator frontend | reliable, transient local, depth 1 |
+| `/autonomy/telemetry` | The cycle step, the cycle count, and why the sequencer stopped | topic | luna_interfaces/msg/AutonomyTelemetry [TBR: proposed in section 3] | 1 Hz and on change | Task sequencer | Operator frontend | reliable, transient local, depth 1 |
 
 <!-- /design -->
 
@@ -243,7 +243,7 @@ rosbridge connection settings. Validate the whole path with
 **Views.** The TELEOP default view shows the camera and telemetry. The AUTO default view
 shows the obstacle map and planned path for judging, with the camera off. The operator may
 change either view at runtime, such as turning the camera on in AUTO; views never change
-robot permissions. Other states show low-rate status and faults, following the operating
+robot permissions. Other states show low-rate telemetry and faults, following the operating
 modes design's bandwidth rules. The controls show the acknowledged state, source, task,
 battery, connection status, the selected input, the speed step and the conveyor step, and
 refusal or fault reasons, and provide enable, disable,
@@ -258,8 +258,8 @@ and retransmissions.]
 | --- | --- | --- | --- | --- |
 | Acknowledged state, source, task, fault reason | `/robot/mode` | 10 Hz and on change | 24 kbit/s, assuming 300 B a message | TELEOP, AUTO, other states |
 | Battery | `/power/battery` | 10 Hz | 40 kbit/s, assuming 500 B a message | TELEOP, AUTO, other states |
-| Mechanism state, stowed and hatch closed | `/mechanism/status` | 10 Hz and on change | 16 kbit/s, assuming 200 B a message | TELEOP, AUTO, other states |
-| Autonomy's cycle step and stop reasons | `/autonomy/status` | 1 Hz and on change | Under 1 kbit/s | AUTO |
+| Mechanism state, stowed and hatch closed | `/mechanism/telemetry` | 10 Hz and on change | 16 kbit/s, assuming 200 B a message | TELEOP, AUTO, other states |
+| Autonomy's cycle step and stop reasons | `/autonomy/telemetry` | 1 Hz and on change | Under 1 kbit/s | AUTO |
 | Enable, disable, clear-fault, source and task results | `/robot/request_mode`'s response, confirmed by `/robot/mode` | On demand | About 500 B an exchange | TELEOP, AUTO, other states |
 | Controller and connection status | Gamepad API, WebSocket state, and how fresh `/robot/mode` is | 20 Hz for input; connection events | Shown on the laptop, so nothing crosses the link; `/joy` is counted in TPM-6 | TELEOP, AUTO, other states; manual commands ignored in AUTO |
 | Camera | The driving camera's compressed image ([sensors design](sensors.md#3-interfaces)) | `camera_rate`, 5 Hz | 800 kbit/s, assuming 20 kB a frame | TELEOP; optional in AUTO and other states |
@@ -391,7 +391,7 @@ operating modes doc still lists driving while digging and the conveyor in DUMP a
 | --- | --- | --- |
 | 3. Movement commands are TwistStamped on /teleop/cmd_vel and /auto/cmd_vel, and ActuatorCommand on one topic per mechanism function. command_selector forwards only the source /robot/mode names, and never falls back to the other ([system design, Command selection](system.md#command-selection)). | Decided 2026-11-14 | None |
 | 4. What final network settings and frontend delivery will be used: HTTPS and secure WebSockets served from the robot computer, or a packaged desktop app? | Open | 5.7 |
-| 5. One command topic for each function that moves on its own: drive, depth, excavator, conveyor, and hatch ([mechanism design, section 3](mechanism.md#3-interfaces)). Telemetry comes one topic per source, such as /mechanism/status and /power/battery, not one per motor or button. | Decided 2026-11-14 | None |
+| 5. One command topic for each function that moves on its own: drive, depth, excavator, conveyor, and hatch ([mechanism design, section 3](mechanism.md#3-interfaces)). Telemetry comes one topic per source, such as /mechanism/telemetry and /power/battery, not one per motor or button. | Decided 2026-11-14 | None |
 | 6. How does the robot judge the age of a command whose stamp starts on the laptop? The frontend stamps /joy, so a stale command after a Wi-Fi stall is caught only if the laptop's clock agrees with the robot's. Proposed: the frontend measures the offset with rosapi's get_time service, part of the rosbridge suite, from round trips, and stamps /joy in the robot's time; an operator laptop's own clock cannot be relied on to be set. | Open | 5.4 |
 | 7. How does the frontend keep the heartbeat and /joy at their rates while its tab is hidden, meaning another tab is active or the window is minimized ([Chrome 88 timer throttling, section "Hidden pages"](../sources.md#chrome-timer-throttling))? A hidden tab's timers run about once a second at most ([Chrome 88 timer throttling, section "Throttling"](../sources.md#chrome-timer-throttling); [MDN setTimeout(), section "Timeouts in inactive tabs"](../sources.md#mdn-settimeout)). That is longer than link_timeout (0.5 s) and input_timeout (0.15 s), so hiding the frontend would disable the robot, in AUTO too; not yet tested with our frontend. Options: keeping the frontend's tab visible as a run rule; running the timers in a Web Worker, which neither source covers, so it needs a test; or the desktop app in question 4. | Open | 5.4 |
 

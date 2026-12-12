@@ -1,4 +1,4 @@
-# One mechanism function's state, inside MechanismStatus. Mechanism design, section 3.
+# One mechanism function's state, inside MechanismTelemetry. Mechanism design, section 3.
 
 string name      # depth, excavator, conveyor, or hatch
 float64 output   # fraction of full output sent, -1 to 1

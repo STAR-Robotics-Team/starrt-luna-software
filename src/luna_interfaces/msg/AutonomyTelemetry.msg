@@ -1,4 +1,4 @@
-# The task sequencer's progress, published on /autonomy/status. Autonomy design, section 3.
+# The task sequencer's progress, published on /autonomy/telemetry. Autonomy design, section 3.
 
 uint8 STEP_IDLE=0
 uint8 STEP_LOCALIZE=1

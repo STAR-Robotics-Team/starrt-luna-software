@@ -17,7 +17,7 @@ package = "`luna_modes` [TBR: proposed name]"
 runs_on = "Robot computer"
 element = "SW.1.1"
 does = "Owns the robot state and task mode, runs the boot self-test, watches the heartbeat, faults, and battery, and accepts or refuses mode requests"
-subscribes = ["/operator/heartbeat", "/diagnostics", "/power/battery", "/mechanism/status"]
+subscribes = ["/operator/heartbeat", "/diagnostics", "/power/battery", "/mechanism/telemetry"]
 
 [[node.publishes]]
 name = "/robot/mode"

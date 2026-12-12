@@ -8,9 +8,9 @@ find_package(std_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ActuatorCommand.msg"
-  "msg/AutonomyStatus.msg"
-  "msg/FunctionStatus.msg"
-  "msg/MechanismStatus.msg"
+  "msg/AutonomyTelemetry.msg"
+  "msg/FunctionTelemetry.msg"
+  "msg/MechanismTelemetry.msg"
   "msg/RobotMode.msg"
   "srv/RequestMode.srv"
   "srv/RequestTask.srv"
