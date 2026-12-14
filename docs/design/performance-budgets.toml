@@ -296,7 +296,7 @@ elements = ["SW.1.2"]
 amounts = [50, 50]
 
 [[tpm.row]]
-part = "Stowed and hatch status [TBD: mechanism doc (4.2)]"
+part = "Stowed and hatch telemetry [TBD: mechanism doc (4.2)]"
 elements = ["SW.1.3"]
 amounts = [20, 20]
 

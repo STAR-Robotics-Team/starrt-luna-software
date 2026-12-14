@@ -24,9 +24,9 @@ does = "Takes one stamped command per function, drops a command older than comma
 subscribes = ["mechanism-command"]
 
 [[node.publishes]]
-name = "/mechanism/status"
+name = "/mechanism/telemetry"
 carries = "Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults"
-type = "luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3]"
+type = "luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3]"
 rate = "10 Hz and on change [TBR]"
 qos = "reliable, transient local, depth 1"
 note = "Transient local, so mode_manager's entry guards and the task sequencer get the latest state as soon as they start."

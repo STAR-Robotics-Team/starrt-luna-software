@@ -1,0 +1,9 @@
+# The operator's request to enable, disable, or clear a fault, served by mode_manager on
+# /robot/request_mode. Operating modes design, section 3.
+
+uint8 state    # RobotMode STATE_ENABLED or STATE_DISABLED, no unit; DISABLED while in FAULT clears the fault
+uint8 source   # for ENABLED: RobotMode SOURCE_TELEOP or SOURCE_AUTO, no unit
+uint8 task     # for ENABLED: the RobotMode TASK_* to run, no unit
+---
+bool accepted  # true if the mode changed as asked
+string reason  # why a request was refused, such as "excavator not stowed"; free text

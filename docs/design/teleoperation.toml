@@ -20,7 +20,7 @@ runs_on = "Operator laptop, in a browser, through rosbridge"
 element = "SW.3.1"
 does = "Reads the gamepad through the browser's Gamepad API, or the laptop keyboard as a backup, sends /joy, the heartbeat, and mode requests through rosbridge, and shows each control source's default view, which the operator can change, with live link bandwidth. It is not a ROS node: rosbridge publishes and calls for it."
 calls = ["/robot/request_mode"]
-subscribes = ["/robot/mode", "/power/battery", "/mechanism/status", "camera-image", "obstacle-map", "planned-path", "autonomy-status"]
+subscribes = ["/robot/mode", "/power/battery", "/mechanism/telemetry", "camera-image", "obstacle-map", "planned-path", "autonomy-telemetry"]
 
 [[node.publishes]]
 name = "/joy"
@@ -86,7 +86,7 @@ text = "What final network settings and frontend delivery will be used: HTTPS an
 number = 5
 status = "decided"
 decided = 2026-11-14
-text = "One command topic for each function that moves on its own: drive, depth, excavator, conveyor, and hatch ([mechanism design, section 3](mechanism.md#3-interfaces)). Telemetry comes one topic per source, such as /mechanism/status and /power/battery, not one per motor or button."
+text = "One command topic for each function that moves on its own: drive, depth, excavator, conveyor, and hatch ([mechanism design, section 3](mechanism.md#3-interfaces)). Telemetry comes one topic per source, such as /mechanism/telemetry and /power/battery, not one per motor or button."
 
 [[question]]
 number = 6

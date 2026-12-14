@@ -98,7 +98,7 @@ every topic it records.
 
 | Package | What it holds | Deliverables |
 | --- | --- | --- |
-| `luna_interfaces` | The custom messages and services: `RobotMode`, `RequestMode`, `RequestTask`, `ActuatorCommand`, `MechanismStatus`, `FunctionStatus`, `AutonomyStatus` | 1.7 |
+| `luna_interfaces` | The custom messages and services: `RobotMode`, `RequestMode`, `RequestTask`, `ActuatorCommand`, `MechanismTelemetry`, `FunctionTelemetry`, `AutonomyTelemetry` | 1.7 |
 | `luna_modes` | `mode_manager`, `command_selector`, and the mode gate controller | 1.8, 1.17 |
 | `luna_drivetrain` | The drive hardware plugin, and the motor test | 3.3, 3.5 |
 | `luna_mechanism` | `mechanism_controller` and the mechanism hardware plugin | 4.4, 4.5 |

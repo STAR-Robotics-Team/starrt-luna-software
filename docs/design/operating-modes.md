@@ -279,7 +279,7 @@ on in AUTO, and the operator station shows live link bandwidth so the cost is vi
 | `/robot/request_task` | The task sequencer's request to change the task mode in AUTO | service | `luna_interfaces/srv/RequestTask` | On demand | `mode_manager` | Task sequencer | default |
 | `/power/battery` | The battery voltage, each PDP channel's current, and the energy used | topic | `sensor_msgs/msg/BatteryState` | 10 Hz | Power panel reading node | `mode_manager`, Operator frontend | best effort, depth 1 |
 | `/diagnostics` | Each node's health, OK, WARN, or ERROR, with a reason | topic | `diagnostic_msgs/msg/DiagnosticArray` | 1 Hz and on change | Drive mode gate, Mechanism mode gate, Camera driver, Dedicated IMU driver, Localization and mapping, Path planning and following, Task sequencer | `mode_manager` | reliable, depth 10 |
-| `/mechanism/status` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
+| `/mechanism/telemetry` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
 | `/operator/heartbeat` | The operator station's sign of life, which keeps the robot enabled | topic | `std_msgs/msg/Header` | `heartbeat_rate`, 10 Hz, including in AUTO and with the hold button released | Operator frontend | `mode_manager` | best effort, depth 1 |
 
 <!-- /design -->
@@ -482,7 +482,7 @@ The dotted arrows are `/robot/mode`, which every node follows.
 | The main battery sags below the sensor converters' minimum input in a stall | The LiDAR's scans and the radio's link stop; `/power/battery` shows the sag | The converters shut off below their 9 V minimum input ([RSD-30 datasheet, p. 2](../sources.md#meanwell-rsd-30-spec)) and restart by themselves ([RSD-30 datasheet, p. 4](../sources.md#meanwell-rsd-30-spec)), so the LiDAR and radio reboot. The robot stops: a lost heartbeat disables it, and the planner stops on missing scans. Prevented by current limits on every motor, a low-resistance power path, and healthy packs; the drive-base transient test measures how deep a stall pulls the pack ([hardware test modes](hardware-test-modes.md#battery-and-power-drive-base-robot)). |
 | Robot computer resets | The computer reboots | The enable stops, so motor controllers disable within 100 ms; the robot boots to DISABLED. On its own battery the computer does not see the main battery sag when motors stall; the VRM does, and the current limits keep the main battery above its minimum input. |
 | A mode request breaks a guard | `mode_manager` checks guards | Refused with a reason; the mode does not change |
-| A guard sensor fails | Mechanism status missing or implausible | Modes guarded by it are refused. The team uses SERVICE in the pits to fix it. |
+| A guard sensor fails | Mechanism telemetry missing or implausible | Modes guarded by it are refused. The team uses SERVICE in the pits to fix it. |
 
 ## 8. Test plan
 

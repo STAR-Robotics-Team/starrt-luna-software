@@ -95,7 +95,7 @@ package = "`luna_autonomy`"
 runs_on = "Robot computer"
 element = "SW.2.4"
 does = "Runs dig, travel, dump, travel in AUTO: changes the task mode and sends mechanism commands, but can never enable the robot"
-subscribes = ["/robot/mode", "/mechanism/status", "robot-pose"]
+subscribes = ["/robot/mode", "/mechanism/telemetry", "robot-pose"]
 calls = ["/robot/request_task", "navigate"]
 publishes_shared = ["/diagnostics"]
 
@@ -109,10 +109,10 @@ qos = "best effort, volatile, depth 1"
 note = "One topic for each mechanism function: depth, which may take position commands, excavator, conveyor, and hatch (mechanism design, section 3)."
 
 [[node.publishes]]
-id = "autonomy-status"
-name = "/autonomy/status"
+id = "autonomy-telemetry"
+name = "/autonomy/telemetry"
 carries = "The cycle step, the cycle count, and why the sequencer stopped"
-type = "luna_interfaces/msg/AutonomyStatus [TBR: proposed in section 3]"
+type = "luna_interfaces/msg/AutonomyTelemetry [TBR: proposed in section 3]"
 rate = "1 Hz and on change"
 qos = "reliable, transient local, depth 1"
 note = "The cycle step, the cycle count, and why the sequencer stopped, for the operator display, so the operator can tell the Mission Control Judge when an autonomous attempt starts and ends."
@@ -149,7 +149,7 @@ text = "Find the start position and heading from the LiDAR alone, or add markers
 number = 5
 status = "open"
 turgor = ["4.2"]
-text = "How does the task sequencer know the bin is full: a reading on /mechanism/status (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc."
+text = "How does the task sequencer know the bin is full: a reading on /mechanism/telemetry (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc."
 
 [[question]]
 number = 6

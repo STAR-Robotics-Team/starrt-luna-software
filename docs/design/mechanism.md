@@ -61,7 +61,7 @@ This doc's share of each technical performance measure, from the
 | [TPM-1](performance-budgets.md#tpm-1-autonomous-cycles-completed-per-run) | SW.1.3 | Full autonomy (§16.5): at least 2 cycles, starting in the starting zone (All of the above, plus SW.1.1 (stays enabled), SW.1.5 (passes AUTO commands), SW.3.1 (heartbeat), and SW.4 (link and logging)) | 1,400 × berm factor |
 | [TPM-2](performance-budgets.md#tpm-2-autonomous-cycle-time) | SW.1.3 | Excavate until the bin is full (SW.1.3 runs the excavator; SW.2.4 decides when to stop) | ≤150 s |
 | [TPM-2](performance-budgets.md#tpm-2-autonomous-cycle-time) | SW.1.3 | Dump (SW.1.3 opens the hatch and runs the conveyor) | ≤60 s |
-| [TPM-6](performance-budgets.md#tpm-6-average-link-bandwidth-over-a-run) | SW.1.3 | Stowed and hatch status [TBD: mechanism doc (4.2)] | 20 kbit/s in TELEOP (default view), 20 kbit/s in AUTO (default view) |
+| [TPM-6](performance-budgets.md#tpm-6-average-link-bandwidth-over-a-run) | SW.1.3 | Stowed and hatch telemetry [TBD: mechanism doc (4.2)] | 20 kbit/s in TELEOP (default view), 20 kbit/s in AUTO (default view) |
 | [TPM-7](performance-budgets.md#tpm-7-stop-time-after-a-disable-command) | SW.1.3 | Receive DISABLED and send zero output on CAN, in the next 50 Hz control loop (SW.1.2 and SW.1.3, in parallel) | ≤90 ms |
 | [TPM-8](performance-budgets.md#tpm-8-stop-time-after-link-loss) | SW.1.3 | Disable chain (TPM-7) | ≤100 ms |
 | [TPM-9](performance-budgets.md#tpm-9-peak-current-in-the-worst-task-mode) | SW.1.3 | Excavator chain | 30 A |
@@ -82,7 +82,7 @@ namespace [TBR], apart from the drivetrain's, so each is enabled, and stops, on 
 loads three controllers, each a node, and our hardware plugin, which is not a node:
 
 - **`mechanism_controller`** is ours, in `luna_mechanism` (deliverable 4.4). It turns the
-  four functions' commands into the joints' commands, and publishes `/mechanism/status`.
+  four functions' commands into the joints' commands, and publishes `/mechanism/telemetry`.
 - **`joint_state_broadcaster`** publishes the joints' positions for the robot model.
 - **The mechanism mode gate** is ours (deliverable 1.17), the same code as the drive mode
   gate, enabling the mechanism only in EXCAVATE, DUMP, and SERVICE.
@@ -119,7 +119,7 @@ as the code ([Registries](README.md#registries)).
 
 | Name | What it carries | Kind | Type | Rate | Publisher or server | Subscriber or client | QoS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/mechanism/status` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
+| `/mechanism/telemetry` | Whether the excavator is stowed and the hatch closed, the depth, and each function's output, current, and faults | topic | luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3] | 10 Hz and on change [TBR] | `mechanism_controller` | `mode_manager`, Task sequencer, Operator frontend | reliable, transient local, depth 1 |
 | `/mechanism/joint_states` | Each mechanism joint's position, where it is measured | topic | `sensor_msgs/msg/JointState` | The controller manager's `update_rate`, 50 Hz | `joint_state_broadcaster` (mechanism) | `robot_state_publisher` and `joint_state_publisher` | the system default: reliable, volatile |
 | `/mechanism/<function>/command` | The active control source's command for one mechanism function | topic | luna_interfaces/msg/ActuatorCommand [TBR: proposed in the mechanism doc (4.2)] | The active source's rate: `command_rate`, 20 Hz | `command_selector` | `mechanism_controller` | reliable, volatile, depth 1 |
 | `/diagnostics` | Each node's health, OK, WARN, or ERROR, with a reason | topic | `diagnostic_msgs/msg/DiagnosticArray` | 1 Hz and on change | Drive mode gate, Mechanism mode gate, Camera driver, Dedicated IMU driver, Localization and mapping, Path planning and following, Task sequencer | `mode_manager` | reliable, depth 10 |
@@ -147,8 +147,8 @@ Only depth takes `MODE_POSITION`, because only the depth actuators measure their
 the excavator, runs the chain and the conveyor the way they run while digging, and opens
 the hatch [TBR: open question 4].
 
-**Status.** `/mechanism/status` carries [TBR: Proposed]
-`luna_interfaces/msg/MechanismStatus`:
+**Telemetry.** `/mechanism/telemetry` carries [TBR: Proposed]
+`luna_interfaces/msg/MechanismTelemetry`:
 
 ```text
 std_msgs/Header header
@@ -156,10 +156,10 @@ bool excavator_stowed     # the stowed signal (operating modes open question 4)
 bool hatch_closed         # the hatch closed signal (operating modes open question 4)
 float64 depth_position    # m, the two depth actuators' mean; NaN if unknown
 float64 depth_mismatch    # m, how far apart the two depth actuators are
-FunctionStatus[] functions
+FunctionTelemetry[] functions
 ```
 
-with one `luna_interfaces/msg/FunctionStatus` for each function:
+with one `luna_interfaces/msg/FunctionTelemetry` for each function:
 
 ```text
 string name               # depth, excavator, conveyor, or hatch
@@ -199,7 +199,7 @@ stub, a test sets the signals through the mock hardware's GPIO interfaces
 | `depth_max_mismatch` | `mechanism_controller` | double | [TBD: open question 1] | m | Stop both depth actuators if they get this far apart |
 | `depth_position_gain` | `mechanism_controller` | double | [TBD: 4.6] | 1/m | Output per meter of error when depth runs to a position |
 | `depth_min`, `depth_max` | `mechanism_controller` | double | [TBD: 4.1] | m | Depth travel the controller allows, inside the actuators' usable stroke of about 0.44 m (section 5) |
-| `status_rate` | `mechanism_controller` | double | 10.0 [TBR] | Hz | `/mechanism/status` rate, plus a message on any change |
+| `telemetry_rate` | `mechanism_controller` | double | 10.0 [TBR] | Hz | `/mechanism/telemetry` rate, plus a message on any change |
 | `mode_timeout` | Mechanism mode gate | double | 0.3 | s | [Operating modes, section 4](operating-modes.md#4-parameters) |
 | `enabled_tasks` | Mechanism mode gate | string array | EXCAVATE, DUMP, SERVICE | None | Task modes in which the mechanism may move |
 | `allowed.<task>` | Mechanism hardware plugin | string array | EXCAVATE: depth, excavator, conveyor. DUMP: hatch, conveyor [TBR]. SERVICE: all. | None | Functions each task mode allows (R2) |
@@ -308,7 +308,7 @@ flowchart TB
   mm -->|"/robot/mode"| sel
   mm <-->|"/robot/mode down, /diagnostics up"| gate
   sel -->|"one topic per function"| mc
-  mc -->|"/mechanism/status"| readers
+  mc -->|"/mechanism/telemetry"| readers
   jsb -->|"/mechanism/joint_states"| rm
   plugin <-->|"commands down, status up"| adapter
   ctrls <-->|"power down, potentiometer position up"| depth
@@ -357,14 +357,14 @@ fake motor controllers each replace the plugin and what is under it, as
 | Operator link lost | No heartbeat for `link_timeout`, seen by `mode_manager` | `mode_manager` publishes DISABLED; the mode gate writes `enable` 0, so the plugin sends zero and stops feeding the enable |
 | `mode_manager` stops | The last `/robot/mode` arrived longer ago than `mode_timeout`, or none has | The mode gate writes `enable` 0 |
 | The controller manager stops or hangs | The Phoenix enable stops being fed | The motor controllers disable themselves within 100 ms |
-| A function's commands stop | Its last command is older than `command_timeout` | That function's output is zero, and its status says "command timed out"; the others keep going |
+| A function's commands stop | Its last command is older than `command_timeout` | That function's output is zero, and its telemetry says "command timed out"; the others keep going |
 | An old command arrives late, such as after a Wi-Fi stall | Its timestamp is older than `command_timeout` | Dropped (R4) |
 | A bad command | NaN, infinite, outside -1 to 1, or a position command for a function with no position | Dropped, with a WARN on `/diagnostics`; the function's previous command stands until it times out |
 | The task mode changes | The mode gate writes the new task | The plugin zeroes every function the new mode does not allow, in the same cycle |
 | The depth actuators get too far apart | `depth_mismatch` above `depth_max_mismatch` | Both stop, and an ERROR on `/diagnostics` puts the robot in FAULT; the team fixes it in SERVICE |
 | A depth actuator's potentiometer fails | Its position jumps, or does not change while it moves | Depth refuses position commands, and an ERROR on `/diagnostics` |
 | The chain or a depth actuator stalls | Current above `stall_current` for `stall_time` | It stops, with a WARN on `/diagnostics`; it moves again once its command returns to zero [TBR] |
-| A stowed or hatch closed sensor fails | Its signal is missing or contradicts the joint's position | The status reports it; `mode_manager` refuses the task modes it guards ([operating modes, section 7](operating-modes.md#7-behavior-on-failure)) |
+| A stowed or hatch closed sensor fails | Its signal is missing or contradicts the joint's position | The telemetry reports it; `mode_manager` refuses the task modes it guards ([operating modes, section 7](operating-modes.md#7-behavior-on-failure)) |
 | A motor controller or the CAN bus fails | Its CAN status goes missing, or it reports a fault | The plugin sends zero and sets `mechanism_mode/fault`; the mode gate reports an ERROR, so `mode_manager` enters FAULT |
 | E-stop pressed | Hardware cuts power | Nothing to do in software; the depth actuators hold where they are, since they hold with no power |
 
@@ -375,10 +375,10 @@ fake motor controllers each replace the plugin and what is under it, as
 | R4, R6 | Unit tests of `mechanism_controller` (4.4): a command older than `command_timeout` is dropped; a function zeroes `command_timeout` after its last command while the others keep going; one depth output moves both depth joints; the leading one slows; a mismatch above `depth_max_mismatch` stops both; a position command for the chain is refused. | Unit | Not run |
 | R2, R5, R9 | Unit tests of the plugin with fake motor controllers (4.5): a command becomes the right output on the right motor controller; `enable` 0 sends zero and feeds no enable; each task mode zeroes the functions it does not allow and sets each current limit; the end of travel stops a depth actuator. | Unit | Not run |
 | R1, R2, R3 | Launch test on stub hardware (4.4 and 1.17): step `/robot/mode` through every state and task mode and command every function; only the functions R2 allows move. Stop publishing a function's command: its output is zero within `command_timeout` plus one control cycle. Stop publishing `/robot/mode`: every output is zero within `mode_timeout` plus one control cycle. | Sim | Not run |
-| R7 | Launch test on stub hardware (4.4): a test flips the stowed and hatch closed signals through the mock hardware; `/mechanism/status` follows within one status period, and `mode_manager` refuses TRAVEL while the excavator is not stowed. | Sim | Not run |
+| R7 | Launch test on stub hardware (4.4): a test flips the stowed and hatch closed signals through the mock hardware; `/mechanism/telemetry` follows within one telemetry period, and `mode_manager` refuses TRAVEL while the excavator is not stowed. | Sim | Not run |
 | R6, R8 | One depth actuator on the bench (4.6): run its full stroke from a ROS command, and its reported position matches a tape measure at both ends and the middle, within 5 mm [TBR]. Hold it against a stop: it stops within `stall_time` and warns on `/diagnostics`. | Bench | Not run |
 | R3 | On the bench (4.6): with the actuator moving, disable, unplug the operator Wi-Fi, and kill `mode_manager`, one at a time; read the time from each event to zero output in `candump`'s timestamps. Each must be within R3's limit. | Bench | Not run |
-| R10 | With the operator frontend's default views open, measure `/mechanism/status`'s bandwidth at the laptop (5.6). | Bench | Not run |
+| R10 | With the operator frontend's default views open, measure `/mechanism/telemetry`'s bandwidth at the laptop (5.6). | Bench | Not run |
 | R2 to R8 | The whole mechanism on the rover, on blocks, then digging: in spring, when the rover is built ([hardware test modes](hardware-test-modes.md#mechanism-bench)). | Robot | Not run |
 
 ## 9. Open questions
@@ -388,7 +388,7 @@ robot drives while digging (its question 2), whether the conveyor runs in DUMP (
 sensors give the stowed and hatch closed signals (4), which motor controller runs each
 mechanism motor (5), and whether anything deploys after the start (10). How the task
 sequencer knows the bin is full is autonomy's question 5, which may add a field to
-`/mechanism/status`.
+`/mechanism/telemetry`.
 
 <!-- design: questions (generated from mechanism.toml by scripts/design render: edit that file, not this table) -->
 

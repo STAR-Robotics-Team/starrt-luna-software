@@ -139,9 +139,9 @@ flowchart LR
   ndrivetrain -->|"/drivetrain/odom"| nlocalization
   ndrive_joint_states -->|"/drivetrain/joint_states"| nrobot_model
   ndrive_joint_states -->|"/drivetrain/joint_states"| nlocalization
-  nmechanism -->|"/mechanism/status"| nmode_manager
-  nmechanism -->|"/mechanism/status"| noperator_frontend
-  nmechanism -->|"/mechanism/status"| ntask_sequencer
+  nmechanism -->|"/mechanism/telemetry"| nmode_manager
+  nmechanism -->|"/mechanism/telemetry"| noperator_frontend
+  nmechanism -->|"/mechanism/telemetry"| ntask_sequencer
   nmechanism_joint_states -->|"/mechanism/joint_states"| nrobot_model
   noperator_frontend -->|"/joy"| nteleop_node
   noperator_frontend -->|"/operator/heartbeat"| nmode_manager
@@ -159,7 +159,7 @@ flowchart LR
   nplanner -->|"/auto/cmd_vel"| ncommand_selection
   ntask_sequencer -.->|"/autonomy/navigate"| nplanner
   ntask_sequencer -->|"/auto/mechanism/#lt;function#gt;/command"| ncommand_selection
-  ntask_sequencer -->|"/autonomy/status"| noperator_frontend
+  ntask_sequencer -->|"/autonomy/telemetry"| noperator_frontend
 ```
 
 <!-- /design -->
@@ -305,7 +305,7 @@ stub, recording, and Gazebo modes, as [Testing layers](testing-layers.md) descri
       ([mechanism design](mechanism.md#4-parameters)), and both stop once `/robot/mode` is
       older than `mode_timeout` ([operating modes](operating-modes.md#4-parameters)).
     - **A topic's name starts with the subsystem that publishes it,** such as
-      `/drivetrain/odom`, `/mechanism/status`, or `/autonomy/plan`, and the two command
+      `/drivetrain/odom`, `/mechanism/telemetry`, or `/autonomy/plan`, and the two command
       sources use `/teleop/` and `/auto/`. Sensor drivers keep their makers' names
       ([Hardware lines](#hardware-lines)).
     - [TBD: QoS defaults, frame names, and parameter files, with the node graph (1.5)]

@@ -90,7 +90,7 @@ by `scripts/design render`.
 | 2. Which LiDAR-inertial odometry package runs on the Unitree L2, and does it, with Nav2, fit the Jetson inside the TPM-11 budget? Until it is chosen, every rate and package marked with this question is a proposal. | 7.5 |
 | 3. How are craters, which sit below the ground, found in the point cloud: cells below the local ground height by more than crater_min_depth, or cells the LiDAR cannot see? Test both on a recording of a dug hole. | 7.5 |
 | 4. Find the start position and heading from the LiDAR alone, or add markers on the arena frame beside the starting zone? Markers are allowed there, but count toward the robot's mass (guidebook §13.7, p. 43). | 7.5 |
-| 5. How does the task sequencer know the bin is full: a reading on /mechanism/status (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc. | 4.2 |
+| 5. How does the task sequencer know the bin is full: a reading on /mechanism/telemetry (motor current, a load cell, a level sensor) or a fixed dig time? For the mechanism doc. | 4.2 |
 | 6. May the robot drive to the berm target's published position (guidebook §11.2, pp. 34-35), or does that count as prior knowledge of the arena, which §16.3 forbids for travel? Ask in the FAQ. If it may not, the robot must find the construction zone from what it sees. | None |
 
 ### [Testing Layers](testing-layers.md#open-questions)
@@ -136,8 +136,8 @@ that uses them; each is listed here once.
 | Entry | Field | Value |
 | --- | --- | --- |
 | node mechanism_mode_gate | package | `luna_modes` [TBR: 1.17 builds it], in the mechanism's controller manager |
-| interface /mechanism/status | type | luna_interfaces/msg/MechanismStatus [TBR: proposed in section 3] |
-| interface /mechanism/status | rate | 10 Hz and on change [TBR] |
+| interface /mechanism/telemetry | type | luna_interfaces/msg/MechanismTelemetry [TBR: proposed in section 3] |
+| interface /mechanism/telemetry | rate | 10 Hz and on change [TBR] |
 
 ### `teleoperation.toml`
 
@@ -175,7 +175,7 @@ that uses them; each is listed here once.
 | interface navigate | type | nav2_msgs/action/NavigateToPose [TBR: autonomy open question 2] |
 | interface auto-mechanism-command | type | luna_interfaces/msg/ActuatorCommand [TBR: proposed in the mechanism doc (4.2)] |
 | interface auto-mechanism-command | rate | 20 Hz [TBR: matches teleop's command_rate] |
-| interface autonomy-status | type | luna_interfaces/msg/AutonomyStatus [TBR: proposed in section 3] |
+| interface autonomy-telemetry | type | luna_interfaces/msg/AutonomyTelemetry [TBR: proposed in section 3] |
 
 ### `performance-budgets.toml`
 
@@ -204,7 +204,7 @@ that uses them; each is listed here once.
 | TPM-6 | goal | ≤1,000, which scores 90 of 120 [TBR: proposed in the PDR (1.6)] |
 | TPM-6 | note | **Over rosbridge, each sender's number includes its encoding** (JSON, or CBOR for the camera) [TBR: measured in 5.6]. |
 | TPM-6 | row "Drivetrain data [TBR: drivetrain doc (3.1)]": part | Drivetrain data [TBR: drivetrain doc (3.1)] |
-| TPM-6 | row "Stowed and hatch status [TBD: mechanism doc (4.2)]": part | Stowed and hatch status [TBD: mechanism doc (4.2)] |
+| TPM-6 | row "Stowed and hatch telemetry [TBD: mechanism doc (4.2)]": part | Stowed and hatch telemetry [TBD: mechanism doc (4.2)] |
 | TPM-6 | row "rosbridge connection overhead (WebSocket over TCP) [TBR: measured in 5.6]": part | rosbridge connection overhead (WebSocket over TCP) [TBR: measured in 5.6] |
 | TPM-8 | note | **SW.3.2 drops gamepad input older than `input_timeout`** (0.15 s) [TBR: teleoperation doc (5.1)]. |
 | TPM-8 | note | **Stale input:** [TBD: how SW.3.2 tells stale input from fresh, since the laptop's and the robot's clocks differ, teleoperation doc (5.1)]. |
