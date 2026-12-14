@@ -23,7 +23,13 @@ set +u
 source "$ros_setup"
 set -u
 
-sudo apt-get update
+# Root needs no sudo, and CI's image, which runs as root, does not have it.
+sudo=sudo
+if [ "$(id -u)" -eq 0 ]; then
+  sudo=
+fi
+
+$sudo apt-get update
 rosdep update
 rosdep install --from-paths src --ignore-src -y
 
