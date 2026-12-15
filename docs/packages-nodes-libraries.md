@@ -504,8 +504,11 @@ and `ament_lint_auto_find_test_dependencies()` in `CMakeLists.txt`. Each check i
 
 **None of them checks what your code does.** They pass for a node that publishes on the
 wrong topic, or at the wrong rate. Checking that takes tests you write yourself
-[TBD: a learning guide page on unit and launch tests (2.4)]. None of these run on GitHub
-yet, either [TBD: CI that builds and tests the code (2.5)].
+[TBD: a learning guide page on unit and launch tests (2.4)]. For examples, see
+`src/luna_modes/test`: unit tests of the mode rules, and launch tests that start
+`mode_manager` and talk to it over ROS. Every test, the linters included, also runs on
+GitHub on each pull request, as the **ROS** check
+([When the ROS check is red](contributing.md#when-the-ros-check-is-red)).
 
 **To see a check fail,** add a badly formatted line to the end of any `.cpp` file, such
 as `int  x( ){return 0;}`, and run the tests again. You do not need to rebuild: the
