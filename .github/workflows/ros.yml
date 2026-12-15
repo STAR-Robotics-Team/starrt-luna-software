@@ -1,0 +1,80 @@
+# Builds the ROS 2 workspace and runs every test on each pull request and each push to
+# main, in the dev container's image (the Dockerfile's "base" stage, without the desktop
+# tools), so a pull request turns red when any test fails. The platform design's CI
+# section (deliverable 2.5) describes it, and the contributing guide says how to read a red
+# check.
+#
+# It runs on every pull request, even one that changes only docs: main's branch protection
+# requires this check, and a required check that never runs would block the merge.
+name: ROS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer pull request run replaces an older one. On main, every run goes to the end.
+concurrency:
+  group: ros-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+      # Builds the image from the Dockerfile in this branch, so a change to it is tested
+      # in the same pull request. GitHub's cache keeps the layers between runs.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .devcontainer
+          target: base
+          tags: luna-ci
+          load: true
+          cache-from: type=gha,scope=ros-base
+          cache-to: type=gha,scope=ros-base,mode=max
+
+      # The CTRE archives ctre_phoenix5_vendor downloads, kept between runs; the key
+      # changes when the pinned versions in its CMakeLists.txt do.
+      - name: Restore the CTRE downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ctre_phoenix5_vendor
+          key: ctre-${{ hashFiles('src/ctre_phoenix5_vendor/CMakeLists.txt') }}
+
+      # One container for every step below, with the repository at /ws as in the dev
+      # container, so each step shows on its own in the check's log.
+      - name: Start the container
+        run: >
+          docker run --detach --name ci
+          --volume "$GITHUB_WORKSPACE:/ws" --workdir /ws
+          --volume "$HOME/.cache/ctre_phoenix5_vendor:/root/.cache/ctre_phoenix5_vendor"
+          luna-ci sleep infinity
+
+      - name: Install dependencies
+        run: docker exec ci bash scripts/install_deps.sh
+
+      - name: Build
+        run: >
+          docker exec ci bash -c
+          'source /opt/ros/jazzy/setup.bash && colcon build --event-handlers console_cohesion+'
+
+      - name: Test
+        run: >
+          docker exec ci bash -c
+          'source /opt/ros/jazzy/setup.bash && colcon test --event-handlers console_cohesion+'
+
+      # colcon test exits 0 even when tests fail; this step reads the results and fails
+      # the check if any test failed.
+      - name: Check the test results
+        run: >
+          docker exec ci bash -c
+          'source /opt/ros/jazzy/setup.bash && bash scripts/test_results.sh'

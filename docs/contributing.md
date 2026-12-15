@@ -28,8 +28,48 @@ New to Git or pull requests? Read [Git and GitHub](learn/git-and-github.md), the
     Or from your own terminal: `scripts/dev build` and `scripts/dev test`.
 
 5. Open a pull request, fill in the template, and get one approving review. Changes to
-   interfaces or design docs also need the software lead's review.
+   interfaces or design docs also need the software lead's review. CI builds the
+   workspace and runs every test again on GitHub, as the **ROS** check, and a pull request
+   merges only once it passes (see [When the ROS check is red](#when-the-ros-check-is-red)).
 6. Show what you merged at the Sunday meeting.
+
+## When the ROS check is red
+
+On every pull request, and again on each push to it, CI builds the dev container's image
+and runs four steps in it: install dependencies, build, test, and check the test results
+(`.github/workflows/ros.yml`). A red check means one of them failed. To find out which,
+and why:
+
+1. On the pull request's page on GitHub, scroll to the checks at the bottom. Next to
+   **ROS / build-and-test**, click **Details**. GitHub opens the run's log with the failed
+   step open and marked with a red cross.
+2. Read the step that failed:
+
+    | Failed step | What it means | Where to look in its log |
+    | --- | --- | --- |
+    | Build the image | `.devcontainer/Dockerfile` does not build | The last lines, for the command that failed |
+    | Install dependencies | rosdep cannot install a dependency named in a `package.xml` | Lines starting `ERROR:`, which name the package and the dependency rosdep could not resolve |
+    | Build | A package does not compile | Search the log (the magnifier at the top right) for `error:`. Each match gives the file, the line, and the compiler's message. |
+    | Test | colcon could not run the tests at all | The last lines. A test that runs and fails does not fail this step. |
+    | Check the test results | At least one test failed | Each failing test is listed under its package as `- <package>.<test> (<file>:<line>)`, followed by its failure message |
+
+3. If a linter failed, its name is in the test's name: `uncrustify` (formatting), `cpplint`
+   (C++ style), `flake8` (Python style), `xmllint` (`package.xml`), or `lint_cmake`
+   (`CMakeLists.txt`). Formatting fixes itself with `ament_uncrustify --reformat src/<package>`
+   ([Code style](#code-style)).
+4. Run the same package's tests yourself, from your own terminal, and check that they fail
+   the same way:
+
+    ```bash title="Your terminal"
+    scripts/dev build --packages-select <package>
+    scripts/dev test --packages-select <package>
+    ```
+
+    It prints the same list of failing tests as the check. If they pass for you but not in
+    CI, say so in the pull request and ask the software lead.
+
+5. Fix the code, commit, and push. CI runs again by itself, and the check turns green when
+   every step passes.
 
 ## Interfaces and design docs
 
